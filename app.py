@@ -1612,8 +1612,8 @@ def show_student_deadlines_and_submissions(student):
     st.markdown("### Student Deadlines & Submissions")
 
     all_deadlines = get_deadlines_for_student(student["id"])
-    # Filter out Syllabus — those are shown in Mentor Submissions
-    deadlines = [d for d in all_deadlines if d["type"] != "Syllabus"]
+    # Filter out Syllabus and Evaluation & Feedback — those are shown in Mentor Submissions
+    deadlines = [d for d in all_deadlines if d["type"] not in ("Syllabus", "Evaluation & Feedback")]
 
     if not deadlines:
         st.info("No deadlines found for this student.")
@@ -1706,8 +1706,17 @@ def show_mentor_submissions(student):
     syllabus_deadlines = [d for d in all_deadlines if d["type"] == "Syllabus"]
     eval_deadlines = [d for d in all_deadlines if d["type"] == "Evaluation & Feedback"]
 
-    def render_mentor_deadline(deadline, label):
-        status = deadline["status"]
+    # Evaluation files the mentor has uploaded (deduplicated by attachment id)
+    eval_raw = student.get("evaluation_form_link")
+    eval_files = list({
+        att.get("id") or att["url"]: att
+        for att in (eval_raw if isinstance(eval_raw, list) else [])
+        if isinstance(att, dict) and att.get("url")
+    }.values())
+
+    def render_mentor_deadline(deadline, label, has_files=False):
+        # An uploaded file counts as submitted even if the deadline record wasn't updated
+        status = "Submitted" if has_files else deadline["status"]
         due_date = deadline["due_date"]
         overdue = is_overdue(due_date, status)
 
@@ -1726,7 +1735,8 @@ def show_mentor_submissions(student):
                 st.markdown(f"**Due:** {format_date(due_date)}")
             with col3:
                 if status == "Submitted":
-                    st.success(f"Submitted {format_datetime_ist(deadline['date_submitted'])}")
+                    submitted_on = deadline["date_submitted"]
+                    st.success(f"Submitted {format_datetime_ist(submitted_on)}" if submitted_on else "Submitted")
                 elif overdue:
                     st.error("Overdue")
                 else:
@@ -1759,17 +1769,14 @@ def show_mentor_submissions(student):
 
     # Evaluation & Feedback
     if not eval_deadlines:
-        with st.container():
-            col1, col2, col3 = st.columns([2, 1, 1])
-            with col1:
-                st.markdown("📅 **Evaluation & Feedback**")
-            with col2:
-                st.markdown("**Due:** Not set")
-            with col3:
-                st.warning("Not Submitted")
-    else:
-        for deadline in eval_deadlines:
-            render_mentor_deadline(deadline, "Evaluation & Feedback")
+        eval_deadlines = [{"status": "", "due_date": "", "date_submitted": "", "submissions": {}}]
+    for deadline in eval_deadlines:
+        render_mentor_deadline(deadline, "Evaluation & Feedback", has_files=bool(eval_files))
+
+    for att in eval_files:
+        # Escape brackets so they don't break the markdown link
+        filename = (att.get("filename") or "View Evaluation").replace("[", "\\[").replace("]", "\\]")
+        st.markdown(f"  📎 [{filename}]({att['url']})")
 
 # Main app logic
 def main():
