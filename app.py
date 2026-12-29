@@ -115,23 +115,29 @@ def send_magic_link(email, mentor_name):
                 <h2 style="color: #BE1E2D;">Welcome to the Lumiere Mentor Portal</h2>
                 <p>Hi {mentor_name},</p>
                 <p>Click the button below to access your mentor dashboard:</p>
-                <p style="margin: 30px 0;">
-                    <a href="{magic_link}"
-                       style="background: linear-gradient(135deg, #BE1E2D 0%, #8B1520 100%);
-                              color: white;
-                              padding: 12px 30px;
-                              text-decoration: none;
-                              border-radius: 6px;
-                              display: inline-block;">
-                        Access Portal
-                    </a>
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin: 30px 0;">
+                    <tr>
+                        <td bgcolor="#BE1E2D" style="background-color: #BE1E2D; border-radius: 6px; padding: 12px 30px;">
+                            <a href="{magic_link}" style="color: #ffffff; font-family: Arial, sans-serif; font-size: 16px; font-weight: bold; text-decoration: none; display: inline-block;">Access Portal</a>
+                        </td>
+                    </tr>
+                </table>
+                <p style="font-size: 14px; color: #333333;">
+                    Button not showing? Click this link, or copy it into your browser:<br>
+                    <a href="{magic_link}" style="color: #0563C1; text-decoration: underline; word-break: break-all;">{magic_link}</a>
                 </p>
                 <p style="color: #64748B; font-size: 14px;">
                     This link will expire in 1 hour for security reasons.<br>
                     If you didn't request this link, you can safely ignore this email.
                 </p>
             </div>
-            """
+            """,
+            "text": (
+                f"Hi {mentor_name},\n\n"
+                f"Use this link to access your mentor dashboard:\n{magic_link}\n\n"
+                "This link will expire in 1 hour for security reasons.\n"
+                "If you didn't request this link, you can safely ignore this email."
+            ),
         })
         return True
     except Exception as e:
